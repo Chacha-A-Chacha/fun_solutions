@@ -25,7 +25,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Loader2 } from 'lucide-react';
-import { LICENCE_CLASSES, LICENCE_CLASS_NAMES, DEFAULT_LICENCE_CLASS } from '@/app/lib/constants';
+import { LICENCE_CLASSES, LICENCE_CLASS_NAMES } from '@/app/lib/constants';
 
 // Validation schema
 const studentFormSchema = z.object({
@@ -55,7 +55,10 @@ export default function CreateStudentForm({ onSuccess }) {
       name: '',
       email: '',
       phoneNumber: '',
-      category: DEFAULT_LICENCE_CLASS,
+      // Deliberately unset: pre-selecting a class silently created B2 students
+      // whose class was corrected later, stranding their earlier bookings on the
+      // wrong roster. The admin must pick one.
+      category: '',
     },
   });
 

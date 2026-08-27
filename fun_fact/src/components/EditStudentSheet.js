@@ -31,7 +31,8 @@ import {
   SheetTitle,
   SheetDescription,
 } from '@/components/ui/sheet';
-import { Loader2, Pencil } from 'lucide-react';
+import { Loader2, Pencil, AlertTriangle } from 'lucide-react';
+import { getCurrentWeekMonday } from '@/app/lib/utils/dates';
 import { LICENCE_CLASSES, LICENCE_CLASS_NAMES, DEFAULT_LICENCE_CLASS } from '@/app/lib/constants';
 
 const editStudentSchema = z.object({
@@ -48,6 +49,16 @@ const editStudentSchema = z.object({
 
 export default function EditStudentSheet({ student, open, onOpenChange, onSuccess }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Bookings already made for the current week. Changing a student's class does
+  // NOT move these — they stay on the old class's roster — so warn the admin.
+  const currentWeekBookings = (() => {
+    if (!student?.bookings?.length) return [];
+    const weekOf = getCurrentWeekMonday().getTime();
+    return student.bookings.filter(
+      (b) => b.status !== 'CANCELLED' && new Date(b.weekOf).getTime() === weekOf
+    );
+  })();
 
   const form = useForm({
     resolver: zodResolver(editStudentSchema),
@@ -197,6 +208,20 @@ export default function EditStudentSheet({ student, open, onOpenChange, onSucces
                       Changing this switches which sessions the student can book.
                     </FormDescription>
                     <FormMessage />
+                    {field.value !== student?.category && currentWeekBookings.length > 0 && (
+                      <div className="mt-2 flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                        <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-500" />
+                        <div>
+                          <span className="font-medium">
+                            This student has {currentWeekBookings.length} booking
+                            {currentWeekBookings.length !== 1 ? 's' : ''} this week in class {student?.category}.
+                          </span>{' '}
+                          Changing their class won&apos;t move those bookings — they&apos;ll stay on the
+                          class {student?.category} roster. Cancel and re-book them if they should sit
+                          with class {field.value}.
+                        </div>
+                      </div>
+                    )}
                   </FormItem>
                 )}
               />
