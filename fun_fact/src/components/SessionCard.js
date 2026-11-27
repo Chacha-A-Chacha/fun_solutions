@@ -31,8 +31,12 @@ export default function SessionCard({ session }) {
   const spotsRemaining = session.capacity - session.bookings.length;
   const isFull = spotsRemaining <= 0;
   
+  // A session that has already started can no longer be booked
+  const hasStarted = session.hasStarted ||
+    (!!session.startsAt && new Date(session.startsAt).getTime() <= Date.now());
+
   // Check if the button should be disabled
-  const disabled = isFull || booked || dayAlreadyBooked || hasReachedBookingLimit || isBooking || bookingInProgress || isPaused;
+  const disabled = hasStarted || isFull || booked || dayAlreadyBooked || hasReachedBookingLimit || isBooking || bookingInProgress || isPaused;
   
   // Handle booking
   const handleBook = async () => {
@@ -68,7 +72,9 @@ export default function SessionCard({ session }) {
           <div className="flex items-center text-sm text-gray-600">
             <Users className="w-4 h-4 mr-1" />
             <span>
-              {isFull 
+              {hasStarted
+                ? 'Session has passed'
+                : isFull
                 ? 'Full' 
                 : `${spotsRemaining} spot${spotsRemaining !== 1 ? 's' : ''} left`}
             </span>

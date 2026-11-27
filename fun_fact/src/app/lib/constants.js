@@ -50,6 +50,32 @@ export const DAYS = {
     [TIME_SLOTS.SLOT_16_18]: '4:00 PM - 6:00 PM'
   };
   
+  // Hour of day (East Africa Time, 24h) at which each time slot starts
+  export const TIME_SLOT_START_HOURS = {
+    [TIME_SLOTS.SLOT_8_10]: 8,
+    [TIME_SLOTS.SLOT_10_12]: 10,
+    [TIME_SLOTS.SLOT_13_15]: 13,
+    [TIME_SLOTS.SLOT_15_17]: 15,
+    [TIME_SLOTS.SLOT_9_11]: 9,
+    [TIME_SLOTS.SLOT_11_13]: 11,
+    [TIME_SLOTS.SLOT_14_16]: 14,
+    [TIME_SLOTS.SLOT_16_18]: 16
+  };
+
+  // Every session lasts this long
+  export const SESSION_DURATION_HOURS = 2;
+
+  // Days after Monday (a booking week runs Monday to Sunday)
+  export const DAY_OFFSETS_FROM_MONDAY = {
+    [DAYS.MONDAY]: 0,
+    [DAYS.TUESDAY]: 1,
+    [DAYS.WEDNESDAY]: 2,
+    [DAYS.THURSDAY]: 3,
+    [DAYS.FRIDAY]: 4,
+    [DAYS.SATURDAY]: 5,
+    [DAYS.SUNDAY]: 6
+  };
+
   // Map days to their available time slots
   export const DAY_TIME_SLOTS = {
     [DAYS.MONDAY]: [TIME_SLOTS.SLOT_8_10, TIME_SLOTS.SLOT_10_12, TIME_SLOTS.SLOT_13_15, TIME_SLOTS.SLOT_15_17],
@@ -116,7 +142,9 @@ export const DAYS = {
     DAY_ALREADY_BOOKED: 'You already have a session booked for this day.',
     INVALID_CREDENTIALS: 'Invalid student ID or email.',
     SYSTEM_ERROR: 'Something went wrong. Please try again later.',
-    INVALID_SELECTION: 'Your selection does not meet the requirements.'
+    INVALID_SELECTION: 'Your selection does not meet the requirements.',
+    SESSION_STARTED_NO_BOOKING: 'This session has already started. Please choose a later session.',
+    SESSION_STARTED_NO_CANCEL: 'This session has already started and can no longer be cancelled. Please contact your instructor.'
   };
   
   // Success messages

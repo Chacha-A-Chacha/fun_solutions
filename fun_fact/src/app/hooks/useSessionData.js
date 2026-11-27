@@ -89,6 +89,7 @@ export function SessionDataProvider({ children }) {
         sessionId: session.id,
         day: session.day,
         timeSlot: session.timeSlot,
+        startsAt: session.startsAt,
         isOptimistic: true
       };
       
@@ -204,7 +205,7 @@ export function SessionDataProvider({ children }) {
       // Revert optimistic updates
       fetchAllData(); // Refetch to restore correct state
       
-      toast.error('Failed to cancel booking');
+      toast.error(error.response?.data?.error || 'Failed to cancel booking');
       return false;
     } finally {
       setBookingInProgress(false);

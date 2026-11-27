@@ -6,7 +6,7 @@
 'use client';
 
 import { useState } from 'react';
-import { DAY_NAMES, TIME_SLOT_NAMES } from '@/app/lib/constants';
+import { DAY_NAMES, TIME_SLOT_NAMES, SESSION_DURATION_HOURS } from '@/app/lib/constants';
 import { useSessionData } from '@/app/hooks/useSessionData';
 import { AlertTriangle, Calendar, Clock, CheckCircle2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -54,6 +54,11 @@ export default function SelectedSessions() {
     <div className="space-y-3">
       {bookings.map((booking) => {
         const isOptimistic = booking.isOptimistic;
+
+        // Students can only cancel up to the moment the session starts
+        const startMs = booking.startsAt ? new Date(booking.startsAt).getTime() : null;
+        const hasStarted = startMs !== null && startMs <= Date.now();
+        const inProgress = hasStarted && Date.now() < startMs + SESSION_DURATION_HOURS * 60 * 60 * 1000;
         
         return (
           <div
@@ -85,6 +90,16 @@ export default function SelectedSessions() {
               </div>
             </div>
             
+            {/* Only BOOKED sessions that have not started yet can be cancelled */}
+            {booking.status && booking.status !== 'BOOKED' ? (
+              <span className="shrink-0 text-xs font-medium text-gray-500 px-2">
+                {booking.status === 'NO_SHOW' ? 'Missed' : 'Attended'}
+              </span>
+            ) : hasStarted ? (
+              <span className="shrink-0 text-xs font-medium text-gray-500 px-2">
+                {inProgress ? 'In progress' : 'Passed'}
+              </span>
+            ) : (
             <Button
               variant="ghost"
               size="sm"
@@ -101,6 +116,7 @@ export default function SelectedSessions() {
                 </>
               )}
             </Button>
+            )}
           </div>
         );
       })}

@@ -4,7 +4,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/app/lib/db/prisma-client';
 import { withAuth } from '@/app/lib/utils/auth';
-import { getCurrentWeekMonday } from '@/app/lib/utils/dates';
+import { getCurrentWeekMonday, getSessionStart } from '@/app/lib/utils/dates';
 
 /**
  * Response helper functions
@@ -66,6 +66,7 @@ async function getSessions(request) {
     // Format the sessions. Capacity (> 0, enforced in the query above) is the
     // single source of truth for whether a class slot is offered — the legacy
     // metadata.isEnabled flag is no longer consulted.
+    const now = Date.now();
     const formattedSessions = sessions
       .map(session => {
         // Check if this session is booked by the student
@@ -73,7 +74,10 @@ async function getSessions(request) {
         
         // Check availability
         const availableSpots = session.capacity - session.bookings.length;
-        const isAvailable = availableSpots > 0;
+        // A session that has already started this week can no longer be booked
+        const startsAt = getSessionStart(weekOf, session.day, session.timeSlot);
+        const hasStarted = startsAt !== null && startsAt.getTime() <= now;
+        const isAvailable = availableSpots > 0 && !hasStarted;
         
         return {
           id: session.id,
@@ -82,6 +86,8 @@ async function getSessions(request) {
           capacity: session.capacity,
           availableSpots,
           isAvailable,
+          startsAt,
+          hasStarted,
           isBooked,
           bookings: session.bookings.map(b => ({
             id: b.id,

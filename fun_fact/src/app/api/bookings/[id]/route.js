@@ -4,8 +4,8 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/app/lib/db/prisma-client';
 import { withAuth } from '@/app/lib/utils/auth';
-import { SUCCESS_MESSAGES } from '@/app/lib/constants';
-import { getCurrentWeekMonday } from '@/app/lib/utils/dates';
+import { SUCCESS_MESSAGES, ERROR_MESSAGES } from '@/app/lib/constants';
+import { hasSessionStarted } from '@/app/lib/utils/dates';
 
 /**
  * Response helper functions
@@ -27,7 +27,7 @@ async function deleteBooking(request, { params }) {
     const student = request.student;
     
     // Get booking ID from route params
-    const bookingId = params.id;
+    const { id: bookingId } = await params;
     
     if (!bookingId) {
       return createErrorResponse('Booking ID is required');
@@ -59,24 +59,38 @@ async function deleteBooking(request, { params }) {
       return createErrorResponse('Only booked sessions can be cancelled');
     }
 
-    // Soft delete — update status to CANCELLED
-    await prisma.$transaction([
-      prisma.booking.update({
-        where: { id: bookingId },
+    // Once the session has started the student can no longer cancel it —
+    // from then on only staff can cancel it or mark attendance.
+    if (hasSessionStarted(booking.weekOf, booking.session.day, booking.session.timeSlot)) {
+      return createErrorResponse(ERROR_MESSAGES.SESSION_STARTED_NO_CANCEL);
+    }
+
+    // Soft delete: update status to CANCELLED. The status guard makes this atomic,
+    // so a staff mark that lands between the read above and this write is never overwritten.
+    const cancelled = await prisma.$transaction(async (tx) => {
+      const { count } = await tx.booking.updateMany({
+        where: { id: bookingId, studentId: student.id, status: 'BOOKED' },
         data: {
           status: 'CANCELLED',
           cancelledAt: new Date()
         }
-      }),
-      prisma.bookingStatusHistory.create({
+      });
+      if (count === 0) return false;
+
+      await tx.bookingStatusHistory.create({
         data: {
           bookingId,
           fromStatus: 'BOOKED',
           toStatus: 'CANCELLED',
           reason: 'Cancelled by student'
         }
-      })
-    ]);
+      });
+      return true;
+    });
+
+    if (!cancelled) {
+      return createErrorResponse('Only booked sessions can be cancelled');
+    }
 
     return createSuccessResponse({
       deletedBooking: {

@@ -144,7 +144,7 @@ export default function useBookings() {
       // Revert UI if API call fails
       fetchBookings(); // Refetch to restore correct state
       
-      toast.error('Failed to cancel booking');
+      toast.error(error.response?.data?.error || 'Failed to cancel booking');
       return false;
     } finally {
       setBookingInProgress(false);

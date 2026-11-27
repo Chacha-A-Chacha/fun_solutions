@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import prisma from '../db/prisma-client';
 import { ERROR_MESSAGES } from '../constants';
-import { getCurrentWeekMonday } from './dates';
+import { getCurrentWeekMonday, hasSessionStarted } from './dates';
 import { getSetting } from './settings';
 
 // Student login validation schema
@@ -112,6 +112,14 @@ export async function validateSessionBooking(studentId, sessionId) {
       return {
         valid: false,
         error: 'This session is for a different licence class.'
+      };
+    }
+
+    // Students cannot book a session that has already started this week.
+    if (hasSessionStarted(getCurrentWeekMonday(), session.day, session.timeSlot)) {
+      return {
+        valid: false,
+        error: ERROR_MESSAGES.SESSION_STARTED_NO_BOOKING
       };
     }
 

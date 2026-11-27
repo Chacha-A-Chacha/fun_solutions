@@ -46,7 +46,7 @@ export default function SessionCalendar() {
     if (!selectedDay && !sessionsLoading && Object.keys(sessionsByDay).length > 0) {
       // Get days that are not fully booked
       const availableDays = Object.keys(sessionsByDay).filter(
-        day => !isDayBooked(day)
+        day => !isDayBooked(day) && sessionsByDay[day].some(s => s.isAvailable)
       );
       
       if (availableDays.length > 0) {

@@ -1,5 +1,5 @@
 import { format, addDays, startOfWeek } from 'date-fns';
-import { DAYS, DAY_NAMES, TIME_SLOT_NAMES } from '../constants';
+import { DAYS, DAY_NAMES, TIME_SLOT_NAMES, TIME_SLOT_START_HOURS, DAY_OFFSETS_FROM_MONDAY } from '../constants';
 
 /**
  * Get a formatted string of the session time
@@ -101,4 +101,34 @@ export function getWeekMondayFor(date) {
   d.setUTCDate(d.getUTCDate() + diff);
   d.setUTCHours(0, 0, 0, 0);
   return d;
+}
+
+// Sessions run on East Africa Time (UTC+3, no daylight saving)
+const EAT_UTC_OFFSET_HOURS = 3;
+
+/**
+ * Get the exact moment a session starts in a given booking week
+ * @param {Date} weekOf - Any date in the booking week (normally its Monday 00:00 UTC)
+ * @param {string} day - Day enum value
+ * @param {string} timeSlot - Time slot enum value
+ * @returns {Date|null} - Start time, or null for an unknown day/time slot
+ */
+export function getSessionStart(weekOf, day, timeSlot) {
+  const dayOffset = DAY_OFFSETS_FROM_MONDAY[day];
+  const startHour = TIME_SLOT_START_HOURS[timeSlot];
+  if (dayOffset === undefined || startHour === undefined) return null;
+
+  const start = getWeekMondayFor(weekOf);
+  start.setUTCDate(start.getUTCDate() + dayOffset);
+  start.setUTCHours(startHour - EAT_UTC_OFFSET_HOURS);
+  return start;
+}
+
+/**
+ * Whether a session in a given booking week has already started
+ * @returns {boolean}
+ */
+export function hasSessionStarted(weekOf, day, timeSlot, now = new Date()) {
+  const start = getSessionStart(weekOf, day, timeSlot);
+  return start !== null && start.getTime() <= now.getTime();
 }

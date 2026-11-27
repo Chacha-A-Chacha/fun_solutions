@@ -6,7 +6,7 @@ import prisma from '@/app/lib/db/prisma-client';
 import { withAuth } from '@/app/lib/utils/auth';
 import { validateSessionBooking, sessionBookingSchema } from '@/app/lib/utils/validation';
 import { SUCCESS_MESSAGES, ERROR_MESSAGES } from '@/app/lib/constants';
-import { getCurrentWeekMonday } from '@/app/lib/utils/dates';
+import { getCurrentWeekMonday, getSessionStart } from '@/app/lib/utils/dates';
 
 /**
  * Response helper functions
@@ -128,6 +128,8 @@ async function createBooking(request) {
       sessionId,
       day: sessionBefore.day,
       timeSlot: sessionBefore.timeSlot,
+      status: booking.status,
+      startsAt: getSessionStart(weekOf, sessionBefore.day, sessionBefore.timeSlot),
       createdAt: booking.createdAt
     };
     
@@ -183,6 +185,7 @@ async function getBookings(request) {
       day: booking.session.day,
       timeSlot: booking.session.timeSlot,
       status: booking.status,
+      startsAt: getSessionStart(weekOf, booking.session.day, booking.session.timeSlot),
       createdAt: booking.createdAt
     }));
     
